@@ -1,0 +1,5 @@
+{
+  "name": "AI Code Editor",
+  "description": "A powerful code editor enhanced with AI capabilities, powered by Google Gemini. Write, explain, and refactor code with intelligent assistance.",
+  "requestFramePermissions": []
+}

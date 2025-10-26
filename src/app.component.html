@@ -1,0 +1,162 @@
+<main class="flex flex-col h-screen bg-gray-900 text-gray-200">
+  <!-- Header -->
+  <header class="flex items-center justify-between p-3 bg-gray-800 border-b border-gray-700 shadow-md h-16 shrink-0">
+    <div class="flex items-center space-x-3">
+      <svg class="w-8 h-8 text-cyan-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M17.25 6.75 22.5 12l-5.25 5.25m-10.5 0L1.5 12l5.25-5.25m7.5-3-4.5 12" />
+      </svg>
+      <h1 class="text-xl font-bold text-white">AI Code Editor</h1>
+    </div>
+    <div class="flex items-center gap-4">
+      <div class="relative">
+        <select [value]="selectedLanguage()" (change)="onLanguageChange($event)" class="bg-gray-700 border border-gray-600 text-white text-sm rounded-lg focus:ring-cyan-500 focus:border-cyan-500 block w-full p-2.5 appearance-none pr-8">
+          @for(lang of languages(); track lang.id) {
+            <option [value]="lang.id">{{ lang.name }}</option>
+          }
+        </select>
+        <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-gray-400">
+          <svg class="fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z"/></svg>
+        </div>
+      </div>
+      <button (click)="runCode()" [disabled]="!isRunnable() || isExecuting()" class="flex items-center justify-center bg-green-600 hover:bg-green-700 disabled:bg-gray-600 disabled:cursor-not-allowed text-white font-bold py-2 px-4 rounded-lg transition-colors text-sm">
+        @if (isExecuting()) {
+          <svg class="animate-spin -ml-1 mr-2 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+          </svg>
+          <span>Running...</span>
+        } @else {
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-5 h-5 mr-2">
+            <path fill-rule="evenodd" d="M2 10a8 8 0 1 1 16 0 8 8 0 0 1-16 0Zm6.39-2.908a.75.75 0 0 1 .98 0l4.25 3.5a.75.75 0 0 1 0 1.116l-4.25 3.5a.75.75 0 0 1-1.182-.664V7.664A.75.75 0 0 1 8.39 7.092Z" clip-rule="evenodd" />
+          </svg>
+          <span>Run</span>
+        }
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <div class="flex flex-1 overflow-hidden">
+    <!-- Editor Panel -->
+    <div class="flex-1 w-3/5 min-w-0">
+      <div #editorContainer class="w-full h-full"></div>
+    </div>
+
+    <!-- Right Column -->
+    <div class="flex flex-col w-2/5 min-w-0 border-l border-gray-700">
+      <!-- AI Panel -->
+      <aside class="flex flex-col h-3/5 min-h-0 bg-gray-800/50">
+        <!-- Tabs -->
+        <div class="flex border-b border-gray-700 shrink-0">
+          <button (click)="setActiveTab('explain')" 
+                  [class]="'flex-1 p-4 text-sm font-medium transition-colors ' + (activeTab() === 'explain' ? 'bg-gray-700 text-cyan-400 border-b-2 border-cyan-400' : 'text-gray-400 hover:bg-gray-700/50')">
+            Explain
+          </button>
+          <button (click)="setActiveTab('refactor')" 
+                  [class]="'flex-1 p-4 text-sm font-medium transition-colors ' + (activeTab() === 'refactor' ? 'bg-gray-700 text-cyan-400 border-b-2 border-cyan-400' : 'text-gray-400 hover:bg-gray-700/50')">
+            Refactor
+          </button>
+          <button (click)="setActiveTab('generate')" 
+                  [class]="'flex-1 p-4 text-sm font-medium transition-colors ' + (activeTab() === 'generate' ? 'bg-gray-700 text-cyan-400 border-b-2 border-cyan-400' : 'text-gray-400 hover:bg-gray-700/50')">
+            Generate
+          </button>
+        </div>
+
+        <!-- Tab Content -->
+        <div class="flex-1 p-6 overflow-y-auto">
+          @if (activeTab() === 'explain') {
+            <div class="flex flex-col h-full">
+              <h2 class="text-lg font-semibold mb-4">Code Explanation</h2>
+              <p class="text-gray-400 text-sm mb-4">Get a detailed explanation of the code in the editor.</p>
+              <button (click)="handleExplainCode()" [disabled]="isLoading()" class="flex items-center justify-center w-full bg-cyan-600 hover:bg-cyan-700 disabled:bg-gray-600 text-white font-bold py-2 px-4 rounded-lg transition-colors">
+                @if (isLoading()) {
+                  <svg class="animate-spin -ml-1 mr-3 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                  </svg>
+                  <span>Analyzing...</span>
+                } @else {
+                  <span>Explain Code</span>
+                }
+              </button>
+              <div class="mt-6 p-4 bg-gray-900 rounded-lg flex-1 overflow-y-auto">
+                <pre class="whitespace-pre-wrap text-sm text-gray-300"><code>{{ aiResponse() || 'AI response will appear here...' }}</code></pre>
+              </div>
+            </div>
+          }
+
+          @if (activeTab() === 'refactor') {
+            <div class="flex flex-col h-full">
+              <h2 class="text-lg font-semibold mb-4">Refactor Code</h2>
+              <p class="text-gray-400 text-sm mb-4">Automatically improve the code in the editor for better readability, performance, and best practices.</p>
+              <button (click)="handleRefactorCode()" [disabled]="isLoading()" class="flex items-center justify-center w-full bg-cyan-600 hover:bg-cyan-700 disabled:bg-gray-600 text-white font-bold py-2 px-4 rounded-lg transition-colors">
+                @if (isLoading()) {
+                  <svg class="animate-spin -ml-1 mr-3 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                     <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                     <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                  </svg>
+                  <span>Refactoring...</span>
+                } @else {
+                  <span>Refactor Code</span>
+                }
+              </button>
+               <div class="mt-6 p-4 bg-gray-900 rounded-lg flex-1 overflow-y-auto">
+                  <p class="text-sm text-gray-400">{{ aiResponse() || 'Refactoring status will appear here...' }}</p>
+               </div>
+            </div>
+          }
+
+          @if (activeTab() === 'generate') {
+            <div class="flex flex-col h-full">
+              <h2 class="text-lg font-semibold mb-4">Generate Code</h2>
+              <p class="text-gray-400 text-sm mb-4">Describe the code you want to create, and the AI will generate it for you in the editor.</p>
+              <textarea [(ngModel)]="generatePrompt" rows="4" class="w-full p-2 bg-gray-900 border border-gray-700 rounded-lg text-sm text-gray-200 focus:ring-cyan-500 focus:border-cyan-500 mb-4" placeholder="e.g., 'A function that fetches data from an API and handles errors'"></textarea>
+              <button (click)="handleGenerateCode()" [disabled]="isLoading()" class="flex items-center justify-center w-full bg-cyan-600 hover:bg-cyan-700 disabled:bg-gray-600 text-white font-bold py-2 px-4 rounded-lg transition-colors">
+                @if (isLoading()) {
+                   <svg class="animate-spin -ml-1 mr-3 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                     <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                     <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                   </svg>
+                   <span>Generating...</span>
+                } @else {
+                  <span>Generate Code</span>
+                }
+              </button>
+              <div class="mt-6 p-4 bg-gray-900 rounded-lg flex-1 overflow-y-auto">
+                  <p class="text-sm text-gray-400">{{ aiResponse() || 'Generation status will appear here...' }}</p>
+               </div>
+            </div>
+          }
+        </div>
+      </aside>
+      
+      <!-- Console Panel -->
+      <section class="flex flex-col h-2/5 min-h-0 bg-gray-900 border-t border-gray-700">
+        <div class="flex items-center justify-between p-2 border-b border-gray-700 shrink-0">
+          <h2 class="text-sm font-semibold px-2">Console</h2>
+          <button (click)="clearConsole()" class="text-xs text-gray-400 hover:text-white px-2 py-1 rounded-md transition-colors">Clear</button>
+        </div>
+        <div class="p-2 overflow-y-auto flex-1 font-mono text-xs">
+           @if (iframeSrcDoc()) {
+            <iframe [srcdoc]="iframeSrcDoc()" class="w-full h-full border-0 bg-white"></iframe>
+          } @else {
+            @for (msg of consoleMessages(); track $index) {
+              <div class="flex items-start" [class]="{
+                'text-red-400': msg.type === 'error',
+                'text-yellow-400': msg.type === 'warn',
+                'text-cyan-400': msg.type === 'info',
+                'text-gray-300': msg.type === 'log'
+              }">
+                <span class="text-gray-500 mr-2 shrink-0">{{ msg.timestamp }} &gt;</span>
+                <pre class="whitespace-pre-wrap flex-1">{{ msg.message }}</pre>
+              </div>
+            }
+            @if (!consoleMessages().length && !iframeSrcDoc()) {
+                <p class="text-gray-500">Click "Run" to execute the code. Output will appear here.</p>
+            }
+          }
+        </div>
+      </section>
+    </div>
+  </div>
+</main>
